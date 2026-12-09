@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<!-- Agent: Claude. G9.1 phone signer page (prototype, not hosted). No data is stored here;
+     the request arrives in the URL fragment, which browsers never send to any server. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'none'; img-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>PAPA approval</title>
+<link rel="stylesheet" href="signer.css" integrity="sha384-+TzoAROq+Hoyrsq2iMpO71wsBGkDz++FsSsIAjzHDOwDFdfQNeoQbI2nTg2/fGXh">
+</head>
+<body>
+<main>
+  <h1>PAPA approval</h1>
+  <p id="status" role="status">Loading…</p>
+
+  <section id="review" hidden>
+    <dl>
+      <dt>Action</dt><dd id="action"></dd>
+      <dt>Task</dt><dd id="task"></dd>
+      <dt>Expires</dt><dd id="expires"></dd>
+      <dt>Data</dt><dd id="dataclass"></dd>
+      <dt>Request code</dt><dd><code id="code"></code></dd>
+    </dl>
+    <h2>Result</h2>
+    <pre id="output"></pre>
+    <p id="hashcheck"></p>
+    <div class="buttons">
+      <button id="approve" type="button">Approve</button>
+      <button id="reject" type="button">Reject</button>
+    </div>
+    <p class="hint">Android will ask for your fingerprint and name the passkey it uses:
+      <b>PAPA APPROVE</b> or <b>PAPA REJECT</b>. If the name does not match the button you pressed, cancel.</p>
+  </section>
+
+  <section id="register" hidden>
+    <p>Create the <b id="regrole"></b> passkey for PAPA on this phone.</p>
+    <button id="create" type="button">Create passkey</button>
+  </section>
+
+  <section id="result" hidden>
+    <h2 id="resulttitle">Decision ready</h2>
+    <p>Copy it and paste it as a new comment in the PAPA queue issue.</p>
+    <textarea id="envelope" readonly rows="6"></textarea>
+    <button id="copy" type="button">Copy</button>
+  </section>
+</main>
+<script src="signer.js" integrity="sha384-4W1Zw8khg7UncIEx1Abr0A0Aih2tKrNnEKy/y641+RAHQBDL8RCL9k7qVRIq1kGZ"></script>
+</body>
+</html>

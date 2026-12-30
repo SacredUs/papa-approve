@@ -5,6 +5,15 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const enc = new TextEncoder();
+// One page load = one link. Any later fragment change, or a back/forward restore from the
+// page cache, reloads from scratch so an older request can never stay on screen (G9.1 fix
+// for the stale-fragment finding, #82 7683185395).
+const LOADED_HASH = location.hash;
+let retired = false;
+function retire() { retired = true; for (const b of ["approve", "reject", "create", "copy"]) if ($(b)) $(b).disabled = true; location.reload(); }
+window.addEventListener("hashchange", retire);
+window.addEventListener("pageshow", (e) => { if (e.persisted) retire(); });
+const current = () => !retired && location.hash === LOADED_HASH;
 
 function b64u(buf) {
   const b = new Uint8Array(buf); let s = "";
@@ -37,6 +46,7 @@ function credJSON(c, kind) {
   return o;
 }
 function show(obj, title) {
+  if (!current()) return fail("This link was replaced. Reload and open the new link.");
   $("envelope").value = JSON.stringify(obj);
   $("resulttitle").textContent = title;
   $("result").hidden = false;
@@ -49,7 +59,7 @@ async function reviewMode(s) {
   const rsha = hex(await sha256(enc.encode(canonical(req))));
   if (rsha !== s.request_sha256) return fail("Request digest mismatch. Do not approve.");
   $("action").textContent = req.action;
-  $("task").textContent = req.task_id || req.fixture_id || req.latch_sha256 || req.target_request_sha256 || "";
+  $("task").textContent = req.task_id || req.fixture_id || req.batch_id || req.latch_sha256 || req.target_request_sha256 || "";
   $("expires").textContent = req.expires_at;
   $("dataclass").textContent = req.data_class;
   $("code").textContent = rsha.slice(0, 8);
@@ -66,6 +76,19 @@ async function reviewMode(s) {
       $("hashcheck").className = ok ? "good" : "bad";
       canApprove = ok;
     } else { $("output").textContent = "(Digest only. Review this result at the PC.)"; canApprove = false; }
+  } else if (req.action === "batch_authorize") {
+    // v0.4: one approval for one whole Gemma batch. Shown only from the signed request fields.
+    if (req.data_class !== "internal-nonsensitive") return fail("Batch request with the wrong data class. Do not approve.");
+    $("output").textContent = [
+      "Gemma batch: " + req.batch_id,
+      "Tasks: " + req.task_count,
+      "Task types: " + String(req.task_types).split(",").join(", "),
+      "Task list code: " + String(req.tasks_sha256).slice(0, 8),
+      "Manifest code: " + String(req.manifest_sha256).slice(0, 8),
+      "Window: " + req.window_id,
+      "",
+      "Approving lets the PC run this one batch once, offline. Results wait for review. Nothing is posted."
+    ].join("\n");
   } else { $("output").textContent = canonical(req); }
   if (Date.parse(req.expires_at) <= Date.now()) { fail("This request has expired."); canApprove = false; }
   else $("status").textContent = "Review, then choose.";
